@@ -16,18 +16,19 @@ that is later tickets. This is the spine everything else hangs on, so the
 names below matter.
 
 ## Files this ticket may touch
+- src/film.js
 - src/scene.js
 - src/env.js
 - src/timeline.js
 - src/sky.js
+- test/film.test.js
 - test/scene.test.js
 - test/env.test.js
 - test/timeline.test.js
 - test/sky.test.js
 
-Read first (do not edit): BRIEF.md (the beats and their seconds),
-src/film.js (`FPS`, `FRAMES`, `DURATION` — the only place these live),
-src/camera.js (`createCamera`, `project`, `horizonY`), src/buffer.js,
+Read first (do not edit): BRIEF.md (the beats and their seconds, and the
+Smoothness section, which this ticket has to make possible), src/camera.js (`createCamera`, `project`, `horizonY`), src/buffer.js,
 src/post.js (`bloom`, `vignette`, `clearLayer`, `compositeLayer`),
 src/render3d.js (`drawFaces` and its optional `ids` map), src/haze.js,
 src/lighting.js (`makeShade`), render.js, src/player.js,
@@ -38,6 +39,14 @@ now — see exactly what each one needs from scene.js).
 No Node imports anywhere in src/: it must run in a browser too. No
 `Math.random` anywhere — randomness must be a hash of position, so a frame
 always renders the same bytes.
+
+**src/film.js**, new, and importing nothing at all so anything may import
+it without a cycle. This is the only place the rate and the length live:
+```
+export const FPS = 60;
+export const FRAMES = <60 x the length in seconds>;
+export const DURATION = FRAMES / FPS;
+```
 
 **src/scene.js**
 - `export const WIDTH = 1280, HEIGHT = 720;` and
@@ -51,8 +60,12 @@ always renders the same bytes.
   frame and kept between calls like the layer itself, even though there are
   no faces yet — then (when `post`) bloom and vignette.
 - `renderFrame(buf, frame)` draws everything, as `renderLayers` with no
-  options. `frame` may be fractional: the shutter ticket will call it at
-  sub-frame times, so nothing may assume an integer.
+  options.
+- **`frame` may be fractional, everywhere.** The shutter ticket will render
+  each output frame two or three times at sub-frame times and average them,
+  so nothing in the chain may assume an integer, round one, or use one as
+  an array index without deriving it. This is the single most important
+  constraint in this ticket: getting it wrong means redoing the timeline.
 - Nothing allocated per frame that can be allocated once.
 
 **src/timeline.js** — every function works in seconds or in normalized
@@ -82,11 +95,15 @@ exponents.>
 - `./test.sh` passes with no failures, including the ones failing now. Do
   not change those tests to make them pass: `test/browser-safe.test.js` and
   `test/stats.test.js` are correct and go green because scene.js exists.
+- New `test/film.test.js`: `FPS` is 60, `FRAMES` is what the brief's length
+  implies, and `DURATION` is a whole number of seconds.
 - New tests: `timeAt(FRAMES)` equals `DURATION`; `progressAt` is 0 at frame
   0, 1 at `FRAMES - 1`, and never decreases across 90 sampled frames;
   `cameraAt` returns a camera whose `pos` moves every frame and whose step
   between consecutive frames never exceeds <N> metres anywhere in the film;
-  `cameraAt(100.5)` lies between `cameraAt(100)` and `cameraAt(101)`
+  `cameraAt(100.5).pos` lies componentwise between `cameraAt(100).pos` and
+  `cameraAt(101).pos`, `timeAt(100.5)` is strictly between its neighbours,
+  and `renderFrame` at frame 100.5 fills every pixel without throwing
   (fractional frames work, which the shutter depends on). Scene:
   `renderFrame` fills every pixel (no alpha stays 0); the same frame twice
   gives the same bytes; two frames far apart differ; `post: false` differs
