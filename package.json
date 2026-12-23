@@ -1,5 +1,13 @@
 {
-  "name": "lighthouse-film",
+  "name": "film-crew-template",
+  "version": "2.0.0",
+  "type": "module",
   "private": true,
-  "type": "module"
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "./test.sh",
+    "benchmark": "node tools/benchmark.js",
+    "preview": "node tools/preview.js",
+    "start": "node tools/serve.js"
+  }
 }

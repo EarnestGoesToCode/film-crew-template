@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frame comparison · Film Crew</title>
+<link rel="stylesheet" href="tools/compare.css">
+</head>
+<body>
+<header><div class="brand"><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M2 3h7L2 16zm10 0h7L6 25H0zm10 0h6L15 25H9zm6 6v16H18z"/></svg>Film Crew</div>
+<nav><a href="index.html">Player</a><a href="dashboard.html">Dashboard</a><a href="compare.html" aria-current="page">Compare</a></nav></header>
+<main>
+<div class="head"><div><div id="eyebrow">RENDERER V2</div><h1 id="title">The Orrery</h1></div>
+<select id="source" aria-label="Comparison source">
+<option value="flat">Flat shading vs V2</option>
+<option value="release">V2 reference vs current</option>
+<option value="film">Film baseline vs current</option>
+</select></div>
+<div id="error" role="status" hidden></div>
+<section id="viewer" hidden aria-label="Frame comparison">
+<div id="stage" style="--cut:50%">
+<img id="before" alt="Reference frame" draggable="false">
+<img id="after" alt="Comparison frame" draggable="false">
+<span id="left"></span><span id="right"></span>
+<div id="bar"><b>‹ &nbsp; ›</b></div>
+<input type="range" min="0" max="100" value="50" id="slider" aria-label="Wipe position">
+</div>
+<div class="controls">
+<div class="switch"><button id="first" data-mode="first">Flat</button><button data-mode="split" aria-pressed="true">Wipe</button><button id="last" data-mode="last">V2</button></div>
+<div id="timing"></div>
+<div class="step"><button id="prev" aria-label="Previous frame">‹</button><span id="position"></span><button id="next" aria-label="Next frame">›</button></div>
+</div>
+<div id="strip" aria-label="Sample frames"></div>
+<footer><span id="details"></span><span id="revision"></span></footer>
+</section></main>
+<script type="module" src="tools/viewer.js"></script>
+</body></html>

@@ -1,34 +1,35 @@
-# Film crew template
+# Film Crew · Renderer V2
 
-A starting point for a short film that looks 3D but is drawn in 2D: no
-WebGL, no 3D library, no npm packages. One director agent plans, writes
-tickets, reviews and merges; two local workers write all the code, for
-free, on your own machine.
+A short-film studio in plain JavaScript. Each frame is drawn from scratch into a 2D pixel buffer. A camera projects geometry, the renderer shades individual pixels, and FFmpeg assembles the frames. Scrub straight to any point in the shot. No WebGL or npm dependencies.
 
-NEW-FILM.md is how to start one. BRIEF.md is the form you fill in.
-AGENTS.md is the contract the director works by.
+![The Orrery, a brass model with a moving celestial globe](benchmark/reference/v2/frame-0192-76020ff8590f.png)
 
-## Parts
-- `src/` the renderer, plain ES modules that run in Node and the browser.
-- `src/film.js` the frame rate and length, and nowhere else.
-- `render.js` the CLI: `--frame N`, `--stills`, `--all`.
-- `index.html` plays the same scene live through a canvas.
-- `tools/` the server and the contact sheet.
-- `crew/` the dispatcher, the still helper and the stats collector.
-- `tickets/` every piece of work, one file each.
-- `dashboard.html` the film, render progress, crew metrics, contact sheet.
-- `.crew/director.json` where the director records its own cost.
+**The Orrery** is the eight-second calibration reel. A fresh checkout plays it and passes the suite. Its scene and six pairs of comparison frames stay available after a production replaces the starter shot.
 
-## Commands
-    ./setup.sh                          # once: git, the two worker worktrees
-    node crew/dispatch.mjs qwen-1 T-001 # hand a ticket to a worker
-    ./test.sh                           # the whole suite
-    node render.js --all                # every frame, and out/film.mp4
-    node tools/contact-sheet.js         # the whole film as one image
-    node crew/stats.mjs --with-tests    # refresh the dashboard's numbers
-    node tools/serve.js                 # dashboard and the live player
+## Start a production
 
-## State
-A fresh clone is deliberately red: the tests that need `src/scene.js` fail,
-because each film writes its own. `tickets/T-001-scene-skeleton.md` fixes
-exactly that and is the first job.
+From the template on main, with Node 22 or newer and Git installed, run
+
+    ./new-film.sh ../film-03
+
+Open the new directory, fill in [the brief](BRIEF.md) and give [KICKOFF.txt](KICKOFF.txt) to the director. [New film setup](NEW-FILM.md) covers parallel workers and how to bring in future upgrades. [Renderer guide](RENDERER.md) covers geometry, lighting, materials and frame review.
+
+## Watch and compare
+
+    node tools/benchmark.js --check
+    node tools/serve.js 8080
+
+Open [Compare](http://127.0.0.1:8080/compare.html), [Player](http://127.0.0.1:8080/) or [Dashboard](http://127.0.0.1:8080/dashboard.html). The live canvas uses reduced resolution and may skip frames. Use the encoded film to judge motion at full speed.
+
+## Review and export
+
+    ./test.sh
+    node render.js --frame 0
+    node render.js --stills
+    node tools/contact-sheet.js
+    node render.js --all
+    node crew/stats.mjs --with-tests
+
+Full renders write numbered PNGs to out/. With FFmpeg and libx264 they also produce out/film.mp4. A VP9 encoder adds out/film.webm for browser playback. Keep the shareable movie outside out/ before running another full export.
+
+Local outputs, crew logs and worktrees stay out of Git. The reference images in benchmark/reference/ ship with every clone.

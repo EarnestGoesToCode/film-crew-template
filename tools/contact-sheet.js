@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders a contact sheet of the whole film: frames spread evenly across the
-// 30 seconds, shrunk and laid out in one grid PNG so the film can be read in a
+// shot, shrunk and laid out in one grid PNG so the film can be read in a
 // single image. Node only; lives in tools/, so it may use Node built-ins.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -98,7 +98,7 @@ function main() {
 
   const started = performance.now();
   for (let i = 0; i < tiles; i++) {
-    const frame = Math.round((i * (FRAMES - 1)) / (tiles - 1));
+    const frame = Math.round((i * (FRAMES - 1)) / Math.max(1, tiles - 1));
     const buf = createBuffer(WIDTH, HEIGHT);
     renderFrame(buf, frame);
     const tile = downscale(buf, scale);

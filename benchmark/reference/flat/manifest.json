@@ -1,0 +1,45 @@
+{
+  "title": "The Orrery",
+  "width": 960,
+  "height": 540,
+  "fps": 60,
+  "revision": "v2.0.0",
+  "frames": [
+    {
+      "frame": 0,
+      "file": "frame-0000-3d5588bbf4bb.png",
+      "ms": 114.5,
+      "hash": "3d5588bbf4bbebc061c6f71af7101febc86bd8171c7ace0f0861e7a6b83dc787"
+    },
+    {
+      "frame": 96,
+      "file": "frame-0096-6b935d4b84db.png",
+      "ms": 79.4,
+      "hash": "6b935d4b84dbc0078cd96efdad4725cc5ba7c0a2ccbf493f4d14dba6913c8cec"
+    },
+    {
+      "frame": 192,
+      "file": "frame-0192-6ff8fe924f16.png",
+      "ms": 59,
+      "hash": "6ff8fe924f161d07a4cd0fc8aca563c77e8c681eb7e4aa68bc23fda8f8263a4c"
+    },
+    {
+      "frame": 288,
+      "file": "frame-0288-8ce33261b1df.png",
+      "ms": 54.5,
+      "hash": "8ce33261b1dfc8a71ad26149542f2d25a929acaba92ce5f4fc03f5cbac0047d0"
+    },
+    {
+      "frame": 384,
+      "file": "frame-0384-c6be7603da14.png",
+      "ms": 55.1,
+      "hash": "c6be7603da145006f38252a2a6029e06b909c5ad3034ba326ed6dd52765534c6"
+    },
+    {
+      "frame": 479,
+      "file": "frame-0479-90ebe6ccfa14.png",
+      "ms": 57.8,
+      "hash": "90ebe6ccfa145a4a23cffc92d423f24b9f333c99ad99bea759d0ce1c5747808b"
+    }
+  ]
+}

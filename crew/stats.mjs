@@ -3,12 +3,13 @@
 // out/stats.json, so the human can see what the local workers actually did —
 // runs, steps, tokens, hours, tickets — without asking anyone.
 //   node crew/stats.mjs [--out PATH] [--with-tests]
-// Node only; this file touches no src/ file. Importing it renders and writes
+// Node only. Reads the production timing from src/film.js. Importing it renders and writes
 // nothing: the CLI below runs only when this file is the entry point.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { FRAMES } from '../src/scene.js';
+import { pathToFileURL } from 'node:url';
+import { FRAMES } from '../src/film.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -122,9 +123,9 @@ function collectFrames() {
 function runTests() {
   const r = spawnSync('./test.sh', { cwd: ROOT, encoding: 'utf8', timeout: 10 * 60000, maxBuffer: 1 << 26 });
   const out = (r.stdout || '') + (r.stderr || '');
-  const pass = /^# pass (\d+)/m.exec(out);
-  const fail = /^# fail (\d+)/m.exec(out);
-  if (!pass || !fail) return null;
+  const pass = /^(?:#|ℹ) pass (\d+)/m.exec(out);
+  const fail = /^(?:#|ℹ) fail (\d+)/m.exec(out);
+  if (!pass || !fail || (r.status !== 0 && !Number(fail[1]))) return null;
   return { pass: Number(pass[1]), fail: Number(fail[1]) };
 }
 
@@ -147,7 +148,7 @@ function printTable(workers, totals) {
   }
 }
 
-function main(argv) {
+export function main(argv) {
   let outPath = path.join(ROOT, 'out', 'stats.json');
   let withTests = false;
   for (let i = 0; i < argv.length; i++) {
@@ -178,9 +179,13 @@ function main(argv) {
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, JSON.stringify(stats, null, 2) + '\n');
+  if (withTests) {
+    if (!stats.tests || stats.tests.fail) process.exitCode = 1;
+    console.log(stats.tests ? 'Tests passed ' + stats.tests.pass + ', failed ' + stats.tests.fail : 'No test summary. Run ./test.sh for details.');
+  }
   printTable(workers, totals);
   console.log(`Wrote ${path.relative(ROOT, outPath) || outPath}`);
 }
 
 // The CLI only runs when this file is the entry point, never when imported.
-if (process.argv[1] && process.argv[1].endsWith('stats.mjs')) main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));

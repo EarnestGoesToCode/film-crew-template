@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 // CLI: renders frames of the film to PNG files. Node only.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createBuffer } from './src/buffer.js';
 import { encodePNG } from './src/png.js';
-import { renderFrame, WIDTH, HEIGHT, FPS, FRAMES } from './src/scene.js';
+import { FPS, FRAMES } from './src/film.js';
+import { pathToFileURL } from 'node:url';
 
+let limit = FRAMES;
 function usage() {
   process.stderr.write(
-    'Usage: node render.js --frame N | --stills | --all [--out DIR]\n' +
-      `       N is an integer in 0..${FRAMES - 1}\n`
+    'Usage: node render.js [--benchmark] (--frame N | --stills | --all) [--out DIR]\n' +
+      `       N is an integer in 0..${limit - 1}\n`
   );
 }
 
@@ -20,7 +22,76 @@ function fail(message) {
   process.exit(1);
 }
 
-// Builds the progress record the dashboard reads (tickets/T-028-dashboard.md).
+// Evenly spaced, including the last frame, even for a very short reel.
+export function stillFrames(count = FRAMES) {
+  if (!Number.isInteger(count) || count < 1) throw new RangeError('Invalid frame count');
+  return Array.from(new Set([0,.25,.5,.75,1].map(t => Math.round(t*(count-1)))));
+}
+
+// The ffmpeg arguments that join the PNG frames into the H.264 film. Pure:
+// returns the argument list, runs nothing. +faststart moves the index to the
+// front of the file so the browser can start playing before it has downloaded
+// the whole film. The frame count bounds the join to this film: stale frames
+// beyond FRAMES left in the output folder from an earlier, longer run are
+// ignored.
+export function mp4Args(outDir, fps = FPS, count = FRAMES) {
+  return [
+    '-y',
+    '-framerate',
+    String(fps),
+    '-i',
+    path.join(outDir, 'frame-%04d.png'),
+    '-c:v',
+    'libx264',
+    '-pix_fmt',
+    'yuv420p',
+    '-crf',
+    '18',
+    '-frames:v',
+    String(count),
+    '-movflags',
+    '+faststart',
+    path.join(outDir, 'film.mp4'),
+  ];
+}
+
+// The ffmpeg arguments for the optional VP9 WebM fallback, from the same PNG
+// frames at the same rate and length. Pure: returns the argument list. Some
+// in-app browsers cannot decode the H.264 MP4, so the dashboard offers this
+// as the second source. -b:v 0 with -crf puts the encoder in constant-rate
+// factor mode, which is what VP9 wants.
+export function webmArgs(outDir, fps = FPS, count = FRAMES) {
+  return [
+    '-y',
+    '-framerate',
+    String(fps),
+    '-i',
+    path.join(outDir, 'frame-%04d.png'),
+    '-frames:v',
+    String(count),
+    '-c:v',
+    'libvpx-vp9',
+    '-row-mt',
+    '1',
+    '-threads',
+    '6',
+    '-tile-columns',
+    '2',
+    '-deadline',
+    'good',
+    '-cpu-used',
+    '4',
+    '-crf',
+    '25',
+    '-b:v',
+    '0',
+    '-pix_fmt',
+    'yuv420p',
+    path.join(outDir, 'film.webm'),
+  ];
+}
+
+// Builds the progress record the dashboard reads.
 // Pure: no I/O, no clock, no randomness. state = { startedAt, now, total,
 // written, done = false, film = false }, with startedAt and now in epoch
 // milliseconds. framesPerSecond is written per second since startedAt, rounded
@@ -50,11 +121,18 @@ export function progressRecord(state) {
   };
 }
 
-function main() {
-  const argv = process.argv.slice(2);
+async function main() {
+  const args = process.argv.slice(2);
+  const benchmark = args.includes('--benchmark');
+  const argv = args.filter(a => a !== '--benchmark');
+  const scene = benchmark ? await import('./benchmark/orrery.js') : await import('./src/scene.js');
+  const {WIDTH, HEIGHT, FPS, FRAMES, renderFrame} = benchmark
+    ? {WIDTH:1280, HEIGHT:720, FPS:scene.RATE, FRAMES:scene.COUNT, renderFrame:scene.renderBenchmark}
+    : scene;
+  limit = FRAMES;
   if (argv.length === 0) fail(null);
 
-  let outDir = 'out';
+  let outDir = benchmark ? 'out/benchmark/reel' : 'out';
   let mode = null;
   let frame = null;
 
@@ -106,7 +184,7 @@ function main() {
     const file = writeFrame(frame);
     console.log(`${file} rendered in ${(performance.now() - started).toFixed(1)} ms`);
   } else if (mode === 'stills') {
-    for (const n of [0, 300, 600, 899]) {
+    for (const n of stillFrames(FRAMES)) {
       console.log(writeFrame(n));
     }
   } else {
@@ -128,7 +206,7 @@ function main() {
     for (let n = 0; n < FRAMES; n++) {
       writeFrame(n);
       if ((n + 1) % 30 === 0) console.log(`${n + 1}/${FRAMES} frames written`);
-      // Every 10th frame, and the last frame (FRAMES is a multiple of 10).
+      // Publish progress every ten frames, then after the final frame.
       if ((n + 1) % 10 === 0) writeProgress(n + 1);
     }
     writeProgress(FRAMES, { done: true });
@@ -138,24 +216,7 @@ function main() {
       console.log('ffmpeg not found on PATH; skipping film join');
       process.exit(0);
     }
-    const join = spawnSync(
-      'ffmpeg',
-      [
-        '-y',
-        '-framerate',
-        String(FPS),
-        '-i',
-        path.join(outDir, 'frame-%04d.png'),
-        '-c:v',
-        'libx264',
-        '-pix_fmt',
-        'yuv420p',
-        '-crf',
-        '18',
-        path.join(outDir, 'film.mp4'),
-      ],
-      { stdio: 'inherit' }
-    );
+    const join = spawnSync('ffmpeg', mp4Args(outDir, FPS, FRAMES), { stdio: 'inherit' });
     if (join.status !== 0) {
       console.error('ffmpeg failed to join the frames');
       process.exit(1);
@@ -165,10 +226,35 @@ function main() {
     // still read film: false.
     writeProgress(FRAMES, { done: true, film: true });
     console.log(path.join(outDir, 'film.mp4'));
+
+    // The optional VP9 WebM fallback. It is dropped before anything else so a
+    // re-render can never leave a stale one behind: after this point the file
+    // either matches this render or does not exist. A missing encoder or a
+    // failed encode keeps the valid MP4 and only warns.
+    const webmFile = path.join(outDir, 'film.webm');
+    rmSync(webmFile, { force: true });
+    const encoders = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], {
+      encoding: 'utf8',
+    });
+    if (
+      encoders.error ||
+      encoders.status !== 0 ||
+      !/libvpx-vp9/.test(encoders.stdout ?? '')
+    ) {
+      console.warn('ffmpeg has no libvpx-vp9 encoder; skipping the WebM fallback');
+    } else {
+      const webm = spawnSync('ffmpeg', webmArgs(outDir, FPS, FRAMES), { stdio: 'inherit' });
+      if (webm.status !== 0) {
+        console.warn('the optional WebM encode failed; keeping the MP4');
+        rmSync(webmFile, { force: true });
+      } else {
+        console.log(webmFile);
+      }
+    }
   }
 }
 
 // Running the file is what triggers the CLI; importing it renders nothing.
-if (typeof process.argv[1] === 'string' && process.argv[1].endsWith('render.js')) {
-  main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main();
 }

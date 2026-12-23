@@ -10,12 +10,12 @@ One or two sentences: what should work when this is done.
 
 ## Done when
 - The test command below passes.
-- Anything else the boss will check in the diff.
+- Anything else the director will check in the diff.
 
 ## Test
 ```
 ./test.sh
 ```
 
-## Notes from the boss
+## Notes from the director
 (Send-back notes go here.)

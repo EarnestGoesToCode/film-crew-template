@@ -1,3 +1,5 @@
 .worktrees/
 out/
 .crew/
+
+.DS_Store

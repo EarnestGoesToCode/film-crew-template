@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes one small still for review and prints its path.
-#   crew/still.sh qwen-1 600            frame 600 from that worker's branch
-#   crew/still.sh main 600              frame 600 from main
+#   crew/still.sh qwen-1 96            frame 96 from that worker's branch
+#   crew/still.sh main 96              frame 96 from main
 #   crew/still.sh qwen-1 out/x.png      shrink a PNG a tool already wrote there
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)

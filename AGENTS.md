@@ -56,7 +56,7 @@ In order:
 2. Review what waits on the worker branches: `git log --oneline main..crew/qwen-1`
    (and qwen-2). Commits there wait for your review.
 3. Merge or send back (see Reviewing).
-4. Give each idle worker its next ticket (see Handing out a ticket).
+4. Give each idle worker its next independent ticket (see Handing out a ticket). Up to two concurrent workers share the local model, one ticket each. Check RENDERER.md first. Keep the calibration scene and reference images out of film-specific tickets.
 
 After each merge, report to the human in two or three lines. Ask only when
 a choice changes the goal.
@@ -71,9 +71,7 @@ a choice changes the goal.
    whole test suite, checks that only the ticket's files changed, and prints
    a short report.
 
-`CREW_MINUTES` sets the per-run cap. 90 is a better default than the
-script's 60: a run that is cut off leaves the work uncommitted and reports
-failure even when the tests passed.
+`CREW_MINUTES` sets the per-run cap. The default is 90 minutes. A timed-out run can leave uncommitted changes. Review the worker tree before retrying. The launcher checks active ticket ownership and overlapping file lists before accessing Ollama.
 
 ## Reviewing
 - `READY FOR REVIEW` means the script itself saw the tests pass. Do not
@@ -82,7 +80,7 @@ failure even when the tests passed.
   that carry risk. Do not read whole files or the worker's log unless
   something is wrong.
 - Visual ticket: look at ONE still, the frame that shows the change best:
-  `crew/still.sh qwen-N 600`, then read the PNG it prints. A second still
+  `crew/still.sh qwen-N 96`, then read the PNG it prints. A second still
   only if the first one looks wrong.
 - Good: `git merge --no-ff crew/qwen-N -m "Merge T-NNN: ..."`, run
   `./test.sh` once on main, set `Status: done`, commit.
@@ -107,7 +105,9 @@ chessboard of 1.7 m cells; use smooth value noise at texScale 2.5" is a
 send-back; "make the foam look better" is not.
 
 ## Shipping
-- `node render.js --all` writes the 900 frames and `out/film.mp4`.
+- Run `node tools/benchmark.js` after shared renderer changes and inspect changes against the V2 reference. Never overwrite the reference to make a test pass.
+- Capture the first approved production look with `node tools/compare.js --capture` before polish. Refresh with `node tools/compare.js` after visual merges. This is independent of the benchmark.
+- `node render.js --all` writes the configured frames and, with FFmpeg, the MP4 and optional WebM fallback.
 - `node crew/stats.mjs --with-tests` refreshes the dashboard's numbers.
 - `node tools/serve.js` serves `dashboard.html` and the live player at
   `index.html`.
