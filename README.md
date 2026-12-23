@@ -1,6 +1,6 @@
 # Film Crew · Renderer V2
 
-Make a short animated film with a camera, a timeline and a JavaScript renderer. The same scene runs in a browser and exports individual PNG frames in Node.js. No WebGL, npm packages or model access are needed to render a film.
+Can a frontier AI model direct a short film while two coding agents on one computer build it? Film Crew tests that idea by having the agents write JavaScript that draws each frame from scratch.
 
 <a href="https://github.com/EarnestGoesToCode/film-crew-template/releases/download/v2.0.0/The-Orrery.mp4">
   <picture>
@@ -12,6 +12,15 @@ Make a short animated film with a camera, a timeline and a JavaScript renderer. 
 **[Download The Orrery (MP4)](https://github.com/EarnestGoesToCode/film-crew-template/releases/download/v2.0.0/The-Orrery.mp4)** · 8 seconds · 1280 × 720 · 60 fps · [Release notes](https://github.com/EarnestGoesToCode/film-crew-template/releases/tag/v2.0.0)
 
 **The Orrery** is the included benchmark. Its moving brass rings test depth, curved edges and reflections. Six saved camera poses let you compare a new renderer with the approved version even after you replace the starter scene.
+
+## How the crew works
+
+We’re currently testing **Astra in Codex** as the director and **Qwen 4** as the coding model.
+
+- **Director.** Astra turns a human’s shot description into small tasks, reviews the code and rendered frames, and requests changes or merges the work.
+- **Local workers.** Two coding agents share one Qwen 4 model (`qwen4:35b-a3b`) running on the same computer through Ollama. Each writes code and tests in a separate working copy so they can work in parallel.
+
+Once the code is written, you can play the scene in a browser or render it in Node.js. Neither needs an AI model, WebGL or npm packages.
 
 ## Try the renderer
 
@@ -40,7 +49,7 @@ The script clones committed work, creates two worker worktrees, runs the suite a
 
 1. Fill in [the brief](BRIEF.md). Decide on the opening, the hardest move and the last image.
 2. Set the title and timing in [the film settings](src/film.js). Replace [the starter scene](src/scene.js) while keeping [the benchmark](benchmark/orrery.js) intact.
-3. For an agent crew, read [the setup guide](NEW-FILM.md) and give the director [the kickoff instructions](KICKOFF.txt). The two local workers use Ollama and OpenCode. You can also write the scene yourself.
+3. For an agent crew, read [the setup guide](NEW-FILM.md) and give the director [the kickoff instructions](KICKOFF.txt). You can also write the scene yourself.
 4. Capture a production baseline before polish. [The renderer guide](RENDERER.md) covers geometry, lighting, materials and side-by-side review.
 
 ## Export
